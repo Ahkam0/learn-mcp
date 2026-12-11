@@ -10,6 +10,15 @@ Live MCP URL: https://learn-mcp-step-03.mail2muhammadahkam.workers.dev/mcp
 - One prompt, `summarize_notes`, with an optional `tag` argument.
 - Tests in `test/notes.test.ts` (9 in total): the step 02 tool tests, plus list and read a note as a resource, a missing note, the prompt listed with its argument, and the prompt's message.
 
+## Tooling: moved from Wrangler to the Cloudflare CLI (`cf`)
+
+The bootcamp switched to `cf` 1.0 on 8 Dec 2026, so this step was converted after it was copied from step 02 (which stays on Wrangler):
+
+- `npx cf migrate` turned `wrangler.jsonc` into a typed `cloudflare.config.ts` (same Worker name, date and KV namespace).
+- The code is now built with Cloudflare's Vite plugin (`vite.config.ts`), and Wrangler was removed from the dev packages.
+- Scripts: `npm run dev` runs `cf dev`, `npm run deploy` runs `cf deploy`, `npm run typecheck` runs `cf workers types && tsc` (types go to `.cloudflare/types`, which git ignores).
+- The tests read `cloudflare.config.ts` through `cloudflareTest({ config: true })`. The typecheck and all 9 tests pass after the move.
+
 ## The three primitives: who decides?
 
 | Primitive | Who picks it | In this server |
@@ -24,7 +33,7 @@ When a note is created or deleted, the server calls `mcpHandler.notify.resources
 
 **Why only clients with an open stream on the same handler hear it.** The spec (2026-07-28) has no sessions, so the server cannot push to a client out of the blue. A client that wants change news opens a `subscriptions/listen` request and keeps it open. The handler keeps those open streams on an in-memory "bus" inside one running copy of the Worker. Cloudflare runs many copies, so a note created on copy A is not announced to a listener connected to copy B. That is fine for this step, because the notification is only a hint ("refresh your list"), clients also re-list now and then, and nothing is lost if one is missed. A shared bus (for example a Durable Object, step 11) would fix it later.
 
-Try it with `npm run dev` running. Terminal 1 holds the stream open:
+Try it with `npm run dev` (`cf dev`) running. Replace `localhost:8787` below with the Local URL it prints (Vite's default is `http://localhost:5173`). Terminal 1 holds the stream open:
 
 ```bash
 curl -N http://localhost:8787/mcp -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' -H 'mcp-protocol-version: 2026-07-28' -H 'mcp-method: subscriptions/listen' -d '{"jsonrpc":"2.0","id":1,"method":"subscriptions/listen","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1.0.0"}},"notifications":{"resourcesListChanged":true}}}'
