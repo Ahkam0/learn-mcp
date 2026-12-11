@@ -1,0 +1,15 @@
+{
+  // The Worker's name. Each bootcamp step deploys as its own Worker,
+  // so earlier steps stay live while they are graded.
+  "name": "learn-mcp-step-03",
+  "main": "src/index.ts",
+  // Today's date in UTC. No nodejs_compat flag: Node.js compatibility
+  // is on by default for dates from 2026-08-04.
+  "compatibility_date": "2026-12-11",
+  "observability": { "enabled": true },
+  // Where the notes live. Every copy of the Worker reads the same namespace,
+  // so a note saved by one copy is there for the next (memory would not be).
+  "kv_namespaces": [
+    { "binding": "NOTES", "id": "0cc63f10857e4a2d835c8a5bb8ec50b3" }
+  ]
+}
